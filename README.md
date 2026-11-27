@@ -220,6 +220,10 @@ Podman:
 nextflow run . -profile podman --assemblies assemblies.txt --samplesheet samplesheet.csv --gtf annotation.gtf
 ```
 
+### Note on Resource Usage
+
+For analyzing hybrid data from two *Drosophila* species, HybSeq requires approximately 30–40 GB of memory to construct the pangenome and spliced graphs. Memory requirements may increase for larger genomes.
+
 ## Outputs
 
 Published under `--outdir` (`results/` by default):
