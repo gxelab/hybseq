@@ -11,7 +11,7 @@ include { BCFTOOLS_QUERY } from '../modules/local/variation/bcftools_query'
 workflow DNASEQ {
     take:
     gbz         // path: <outname>.gbz
-    dist        // path: <outname>.dist (rebuilt by VG_INDEX_DIST_UPDATE; giraffe -d)
+    dist        // path: <outname>.dist (Cactus-produced; compatible with the bundled vg; giraffe -d)
     min         // path: <outname>.shortread.withzip.min
     zipcodes    // path: <outname>.shortread.zipcodes
     snarls      // path: <outname>.snarls

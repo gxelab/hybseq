@@ -125,21 +125,42 @@ for retired in applecontainer conda; do
 done
 
 # Every tool-running process declares a container image; there is no conda
-# fallback, and RENAME_GTF (host sed) declares neither directive.
+# fallback, and RENAME_GTF (host sed) declares neither directive. All tools use
+# the single Cactus 4.0.0 image, which bundles vg, bcftools and htslib.
 mods_with_container=$(grep -rlE '^[[:space:]]*container[[:space:]]' modules/local || true)
 [ -n "$mods_with_container" ] || fail "no module declares a container directive"
+for mod in $mods_with_container; do
+    grep -qE '^[[:space:]]*container[[:space:]]+params\.cactus_container[[:space:]]*$' "$mod" \
+        || fail "$mod does not use params.cactus_container"
+done
+if grep -rqE 'params\.(vg|bcftools)_container' modules/local; then
+    fail "retired vg/bcftools container params are still referenced"
+fi
 if grep -qE '^[[:space:]]*(container|conda)[[:space:]]' modules/local/reference/rename_gtf.nf; then
     fail "RENAME_GTF must stay container-less (host sed)"
 fi
 if grep -rqE '^[[:space:]]*conda[[:space:]]' modules/local; then
     fail "conda directives are retired; containers are the only execution path"
 fi
-pass "nextflow config; execution profiles resolve and the directive contract holds"
+
+# The resolved config must carry the single Cactus image and none of the
+# retired vg/bcftools params. (`nextflow config` accepts no arbitrary params, so
+# the --cactus_sif profile override is covered by the config source and docs.)
+cfg=$($NF config . -profile $PROFILE 2>&1) || { echo "$cfg" | tail -20; fail "nextflow config failed"; }
+printf '%s\n' "$cfg" | grep -qE 'cactus_container = .*cactus:v4\.0\.0' \
+    || fail "cactus_container does not resolve to cactus:v4.0.0"
+for retired in vg_container bcftools_container vg_sif bcftools_sif; do
+    if printf '%s\n' "$cfg" | grep -qE "^[[:space:]]*$retired = "; then
+        fail "retired param '$retired' still resolves"
+    fi
+done
+
+pass "nextflow config; execution profiles resolve and the single-container directive contract holds"
 
 echo "== 3. DNA-seq workflow (stub-run) =="
 $NF run . -profile $PROFILE -stub-run --run dnaseq
 for f in \
-    "$RESULTS/ref/test.gbz" "$RESULTS/ref/test.dist" "$RESULTS/ref/test.dist.bak" \
+    "$RESULTS/ref/test.gbz" "$RESULTS/ref/test.dist" \
     "$RESULTS/ref/test.shortread.withzip.min" "$RESULTS/ref/test.shortread.zipcodes" \
     "$RESULTS/ref/test.snarls" "$RESULTS/ref/test.log" \
     "$RESULTS/dna/combined.vcf.gz" "$RESULTS/dna/combined.vcf.tsv.gz"
@@ -151,7 +172,8 @@ for s in dna_a dna_b dna_hybrid dna_c; do
         [ -f "$RESULTS/dna/$s.$ext" ] || fail "missing expected output: $RESULTS/dna/$s.$ext"
     done
 done
-[ -z "$(find "$RESULTS" -name '*.dist2' -print -quit)" ] || fail "dist2 must not be published (intermediate)"
+[ -z "$(find "$RESULTS" \( -name '*.dist2' -o -name '*.dist.bak' \) -print -quit)" ] \
+    || fail "retired distance-index files (.dist2/.dist.bak) must not be published"
 # Retired directory names must never reappear (guards a partial rename in any module).
 for d in gfa gam; do
     [ ! -d "$RESULTS/$d" ] || fail "retired output dir results/$d was created"

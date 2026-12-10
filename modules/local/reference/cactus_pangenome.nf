@@ -1,4 +1,4 @@
-// Build the pangenome graph with Minigraph-Cactus (cactus 3.1.4).
+// Build the pangenome graph with Minigraph-Cactus (cactus 4.0.0).
 // Runs as a managed foreground task; --logFile is written inside --outDir so the
 // published layout under results/ref/ is uniform.
 // The Toil jobstore is the first positional argument: it is kept with the rest of
@@ -10,8 +10,8 @@
 // scratch behind either. The trap (not a trailing `rm`) is required because the
 // script runs under `set -e`; it preserves the exit status, so the task still
 // fails as it should.
-// The cactus-produced distance index is archived as <outname>.dist.bak; the
-// primary <outname>.dist is replaced by the index VG_INDEX_DIST_UPDATE rebuilds.
+// The distance index Cactus produces is published as-is: vg is bundled with
+// Cactus 4.0.0, so it is compatible with the vg steps and needs no rebuild.
 process CACTUS_PANGENOME {
     tag "$params.outname"
 
@@ -24,7 +24,7 @@ process CACTUS_PANGENOME {
 
     output:
     path "ref/${params.outname}.gbz",                   emit: gbz
-    path "ref/${params.outname}.dist.bak",              emit: dist_bak
+    path "ref/${params.outname}.dist",                  emit: dist
     path "ref/${params.outname}.shortread.withzip.min", emit: min
     path "ref/${params.outname}.shortread.zipcodes",    emit: zipcodes
     path "ref/${params.outname}.snarls",                emit: snarls
@@ -62,14 +62,13 @@ process CACTUS_PANGENOME {
 
     gunzip -c ref/${params.outname}.gfa.gz > ref/${params.outname}.gfa
     gunzip -c ref/${params.outname}.vcf.gz > ref/${params.outname}.vcf
-    mv ref/${params.outname}.dist ref/${params.outname}.dist.bak
     """
 
     stub:
     """
     mkdir -p ref
     touch ref/${params.outname}.gbz \\
-          ref/${params.outname}.dist.bak \\
+          ref/${params.outname}.dist \\
           ref/${params.outname}.shortread.withzip.min \\
           ref/${params.outname}.shortread.zipcodes \\
           ref/${params.outname}.snarls \\

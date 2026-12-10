@@ -4,7 +4,7 @@
 process VG_INDEX_GCSA {
     tag "$params.outname"
 
-    container params.vg_container
+    container params.cactus_container
 
     publishDir "${params.outdir}", mode: params.publish_dir_mode
 

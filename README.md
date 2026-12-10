@@ -55,28 +55,25 @@ nextflow run . -profile apptainer \
 
 The test workflow takes approximately 10 minutes to complete. Upon successful completion, the output files will be written to `test/results/`. If the workflow fails, inspect `.nextflow.log` in the repository root for diagnostic information.
 
-### Run with local container images
+### Run with a local container image
 
-By default, HybSeq automatically downloads the required software container images when the workflow runs. If automatic downloading fails, you can manually download the Apptainer image files (`.sif`) and provide their paths to the workflow.
+By default, HybSeq automatically downloads the required container image when the workflow runs. If automatic downloading fails, you can manually download the Apptainer image file (`.sif`) and provide its path to the workflow.
 
 From the repository root, run:
 
 ```bash
 mkdir -p sifs
-apptainer pull sifs/vg.1.73.sif docker://quay.io/vgteam/vg:v1.73.0
-apptainer pull sifs/cactus.3.1.4.sif docker://quay.io/comparative-genomics-toolkit/cactus:v3.1.4
-apptainer pull sifs/bcftools.1.24.sif docker://quay.io/biocontainers/bcftools:1.24--h118bc1c_4
+apptainer pull sifs/cactus.4.0.0.sif docker://quay.io/comparative-genomics-toolkit/cactus:v4.0.0
 ```
 
-Once the images have been downloaded, rerun the test workflow and specify the local image paths:
+Once the image has been downloaded, rerun the test workflow and specify the local image path:
 
 ```bash
 nextflow run . -profile test,apptainer \
-    --vg_sif sifs/vg.1.73.sif \
-    --cactus_sif sifs/cactus.3.1.4.sif \
-    --bcftools_sif sifs/bcftools.1.24.sif
+    --cactus_sif sifs/cactus.4.0.0.sif
 ```
 
+**Upgrading from 0.3.x.** v0.4.0 uses a single Cactus 4.0.0 image (the separate vg/bcftools images and `--vg_sif`/`--bcftools_sif` are gone), and the distance index produced by Cactus is used directly (no `.dist.bak`). Start from a clean `--outdir`.
 
 ## Inputs
 
@@ -125,21 +122,19 @@ All settings live in [`nextflow.config`](nextflow.config):
 | `run` | `both` | `both` \| `dnaseq` \| `rnaseq` |
 | `outdir` / `publish_dir_mode` | `results` / `copy` | outputs; `symlink` recommended for large GAMs |
 
-Container images (versions the pipeline is developed and tested against):
+Container image (the version the pipeline is developed and tested against):
 
-- `vg_container` = `quay.io/vgteam/vg:v1.73.0` (vg 1.73)
-- `cactus_container` = `quay.io/comparative-genomics-toolkit/cactus:v3.1.4` (cactus 3.1.4)
-- `bcftools_container` = `quay.io/biocontainers/bcftools:1.24--h118bc1c_4` (bcftools 1.24)
+- `cactus_container` = `quay.io/comparative-genomics-toolkit/cactus:v4.0.0` (Cactus 4.0.0, with a bundled vg build past v1.78.0, bcftools 1.23 and htslib 1.23 incl. `bgzip`/`tabix`)
+
+`RENAME_GTF` uses the host `sed`; it needs no container.
 
 **Profiles**
 
-- `apptainer` — run with Apptainer. Local SIF paths are optional and override the registry images:
+- `apptainer` — run with Apptainer. A local SIF path is optional and overrides the registry image:
 
   ```bash
   -profile apptainer \
-    --vg_sif /path/to/vg.sif \
-    --cactus_sif /path/to/cactus.sif \
-    --bcftools_sif /path/to/bcftools.sif
+    --cactus_sif /path/to/cactus.sif
   ```
 
   The home directory is bound by default in `nextflow.config` with:
@@ -173,20 +168,20 @@ Resource note: cactus RAM/time are config defaults (64 GB / 48 h) and should be 
 
 ### Run the full pipeline
 
-The following command runs the complete HybSeq pipeline using Apptainer and remote or locally stored SIF images.
+The following command runs the complete HybSeq pipeline using Apptainer and a remote or locally stored SIF image.
 
 ```bash
-# Run with container images automatically pulled from quay.io
+# Run with the container image automatically pulled from quay.io
 nextflow run . -profile apptainer \
     --assemblies assemblies.txt --samplesheet samplesheet.csv --gtf annotation.gtf
 
-# Run with locally available Apptainer images
+# Run with a locally available Apptainer image
 nextflow run . -profile apptainer \
-    --vg_sif /path/to/vg.sif --cactus_sif /path/to/cactus.sif --bcftools_sif /path/to/bcftools.sif \
+    --cactus_sif /path/to/cactus.sif \
     --assemblies assemblies.txt --samplesheet samplesheet.csv --gtf annotation.gtf
 ```
 
-Replace the SIF paths and input file paths with those appropriate for your environment.
+Replace the SIF path and input file paths with those appropriate for your environment.
 
 ### Run a single assay
 
@@ -230,11 +225,11 @@ Published under `--outdir` (`results/` by default):
 
 | dir | contents |
 |---|---|
-| `ref/` | reference graph + index artifacts: `<outname>.gbz/.dist/.dist.bak/.shortread.withzip.min/.shortread.zipcodes/.snarls/.log/.gfa/.vcf`, the renamed `<ref_name>.gtf`, and the spliced-graph artifacts `<outname>_spliced.pg/.xg/.gcsa/.gcsa.lcp/.snarls/.dist` |
+| `ref/` | reference graph + index artifacts: `<outname>.gbz/.dist/.shortread.withzip.min/.shortread.zipcodes/.snarls/.log/.gfa/.vcf`, the renamed `<ref_name>.gtf`, and the spliced-graph artifacts `<outname>_spliced.pg/.xg/.gcsa/.gcsa.lcp/.snarls/.dist` |
 | `dna/` | per DNA sample: `<sample>.gam`, `<sample>.gam.log`, `<sample>.pack`, `<sample>.vcf.gz`; with ≥2 DNA samples also `<sample>.vcf.gz.csi` per sample and combined: `combined.vcf.gz`, `combined.vcf.tsv.gz`; with a single DNA sample: `combined.vcf.tsv.gz` only |
 | `rna/` | per RNA sample: `<sample>.gam`, `<sample>.pack`, `<sample>.vcf.gz`; with ≥2 RNA samples also `<sample>.vcf.gz.csi` per sample and combined: `combined.vcf.gz`, `combined.vcf.tsv.gz`; with a single RNA sample: `combined.vcf.tsv.gz` only |
 
-`<outname>_spliced.pruned.pg` and `<outname>.dist2` are intermediates and are never published; `<outname>.dist.bak` is the archived cactus distance index and `<outname>.dist` is the rebuilt index used for mapping. The TSVs carry one row per VCF record (CHROM, POS, ID, REF, ALT, QUAL, FILTER, per-sample GT, DP, AD{0}, AD{1}, GQ) and are suited as inputs to downstream tabular analyses.
+`<outname>_spliced.pruned.pg` is an intermediate and is never published. `<outname>.dist` is the distance index produced by Cactus and used directly for mapping; because vg is bundled with Cactus, no rebuild is needed. The TSVs carry one row per VCF record (CHROM, POS, ID, REF, ALT, QUAL, FILTER, per-sample GT, DP, AD{0}, AD{1}, GQ) and are suited as inputs to downstream tabular analyses.
 
 `<sample>.vcf.gz.csi` and `combined.vcf.gz` are produced only when an assay has more than one sample: an index only enables merging, and a single sample has nothing to merge, so the sample VCF is queried directly and only the assay-level table (`combined.vcf.tsv.gz`) is published. The table's columns are the same either way.
 
@@ -246,16 +241,15 @@ The pangenome graph is built once and reused by both assays; after mapping, DNA-
 
 **Built once per run, for both assays** (reference workflow):
 
-1. Build the pangenome graph with **Minigraph-Cactus 3.1.4** (`cactus-pangenome`, GBZ/GFA/VCF outputs, giraffe mapping indexes)
-2. Rebuild the distance index after cactus: archive the cactus-produced `<outname>.dist` as `<outname>.dist.bak`, build the index with `vg index -j`, and promote the rebuilt index to `<outname>.dist`
+1. Build the pangenome graph with **Minigraph-Cactus 4.0.0** (`cactus-pangenome`, GBZ/GFA/VCF outputs, giraffe mapping indexes). Cactus 4.0.0 bundles the vg build it uses, so its distance index (`<outname>.dist`) is compatible with `vg giraffe` and is used directly.
 
 **Needed for RNA-seq only** (skipped entirely with `--run dnaseq`; requires `--gtf`):
 
-3. Prefix every GTF contig with `<ref>#0#` so the names match GBZ haplotype-path names — any contig naming scheme (`bin/rename_gtf_for_vg.sh`)
-4. Build the spliced pangenome graph with **vg rna** (PackedGraph, `--use-hap-ref --gbz-format`)
-5. Index the spliced graph: `vg index -x` (xg) → `vg prune` → `vg index -g` (GCSA) → `vg snarls` → `vg index -j` (dist)
+2. Prefix every GTF contig with `<ref>#0#` so the names match GBZ haplotype-path names — any contig naming scheme (`bin/rename_gtf_for_vg.sh`)
+3. Build the spliced pangenome graph with **vg rna** (PackedGraph, `--use-hap-ref --gbz-format`)
+4. Index the spliced graph: `vg index -x` (xg) → `vg prune` → `vg index -g` (GCSA) → `vg snarls` → `vg index -j` (dist)
 
-A DNA-seq analysis uses steps 1–2 only; an RNA-seq analysis uses all five. Step 2 runs whichever assay is selected (it belongs to the shared reference workflow), but only DNA-seq consumes it: `vg giraffe -d` takes the rebuilt `<outname>.dist`, whereas `vg mpmap -d` takes the spliced `<outname>_spliced.dist` from step 5.
+A DNA-seq analysis uses step 1 only; an RNA-seq analysis uses all four. `vg giraffe -d` takes the Cactus-produced `<outname>.dist`, whereas `vg mpmap -d` takes the spliced `<outname>_spliced.dist` from step 4.
 
 ### Read mapping
 
@@ -265,7 +259,7 @@ One mapper run per sample, single-end or paired-end (layout inferred from the sa
 |---|---|---|
 | Graph mapped against | GBZ (`<outname>.gbz`) | spliced PackedGraph built by `vg rna` (`<outname>_spliced.pg`) |
 | Mapper | `vg giraffe -Z <outname>.gbz -m <outname>.shortread.withzip.min -z <outname>.shortread.zipcodes -d <outname>.dist` | `vg mpmap -x <outname>_spliced.xg -g <outname>_spliced.gcsa -d <outname>_spliced.dist -n RNA -l short` |
-| Indexes needed | steps 1–2 (giraffe min/zipcodes + rebuilt distance index) | step 5 (spliced xg/gcsa/dist) |
+| Indexes needed | step 1 (giraffe min/zipcodes + distance index) | step 4 (spliced xg/gcsa/dist) |
 | Reads per sample | single-end or paired-end | single-end or paired-end |
 
 ### Variants calling
@@ -281,7 +275,7 @@ Graph-dependent differences:
 | | DNA-seq | RNA-seq |
 |---|---|---|
 | Graph for `vg pack` / `vg call` | `<outname>.gbz` | `<outname>_spliced.xg` |
-| Snarls | cactus `<outname>.snarls` | `<outname>_spliced.snarls` (step 5) |
+| Snarls | cactus `<outname>.snarls` | `<outname>_spliced.snarls` (step 4) |
 | `vg call` sample and flags | `-z -a`, `-s` = sample id (`-z` uses the GBZ haplotypes) | `-a` only (`-z` is only valid for a GBZ); `-s` = sample id or `--rna_call_sample` |
 
 Each assay aggregates to its own `combined.vcf.gz` / `combined.vcf.tsv.gz` under `dna/` or `rna/`; see [Outputs](#outputs) for the published files.

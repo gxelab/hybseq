@@ -8,7 +8,7 @@
 process BCFTOOLS_INDEX {
     tag "$sample"
 
-    container params.bcftools_container
+    container params.cactus_container
 
     publishDir [path: { "${params.outdir}/${assay_dir}" }, pattern: '*.csi', mode: params.publish_dir_mode]
 

@@ -23,7 +23,7 @@ Conventions and rules for AI coding agents working in this repository. See [`REA
 ## Contracts
 
 - The samplesheet schema is fixed at `sample,assay,fastq_1,fastq_2`; library layout (single-end vs paired-end) is inferred from an empty `fastq_2`. Do not add columns (replicate, per-sample reference) without an explicit request.
-- Every process keeps a `stub:` block and a `container` directive. There is no conda fallback: the `conda` profile and the `*_conda_env` params were removed. `RENAME_GTF` is the only process without a `container` directive (host `sed` via `bin/rename_gtf_for_vg.sh`).
+- Every process keeps a `stub:` block and a `container` directive. Every `container` directive uses `params.cactus_container` (the Cactus image bundles vg, bcftools and htslib); do not add separate vg/bcftools images or `--vg_sif`/`--bcftools_sif`. There is no conda fallback: the `conda` profile and the `*_conda_env` params were removed. `RENAME_GTF` is the only process without a `container` directive (host `sed` via `bin/rename_gtf_for_vg.sh`).
 - Publish outputs as work-dir-relative paths via `publishDir "${params.outdir}"`. Give ephemeral intermediates (e.g. `VG_PRUNE`'s `*_spliced.pruned.pg`) no `publishDir` at all.
 - Dynamic directive values must be closures: a `${...}` string inside a `publishDir` attribute is resolved when the process is defined, so `BCFTOOLS_INDEX` (which needs its `assay_dir` input in the publish path) uses `path: { ... }`.
 

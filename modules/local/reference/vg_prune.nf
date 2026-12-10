@@ -4,7 +4,7 @@
 process VG_PRUNE {
     tag "$params.outname"
 
-    container params.vg_container
+    container params.cactus_container
 
     input:
     path pg

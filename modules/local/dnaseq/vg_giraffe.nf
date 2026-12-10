@@ -3,12 +3,12 @@
 // the layout is inferred from the samplesheet. fq2 is declared `val` so empty
 // strings are accepted (it is still validated via file(..., checkIfExists: true)
 // when the samplesheet is parsed).
-// The -d index is the rebuilt <outname>.dist that VG_INDEX_DIST_UPDATE promotes from
-// <outname>.dist2; the cactus-produced index is archived as <outname>.dist.bak.
+// The -d index is the Cactus-produced <outname>.dist; because vg is bundled with
+// Cactus 4.0.0, that index is compatible with this vg build and no rebuild is needed.
 process VG_GIRAFFE {
     tag "$sample"
 
-    container params.vg_container
+    container params.cactus_container
 
     publishDir "${params.outdir}", mode: params.publish_dir_mode
 
